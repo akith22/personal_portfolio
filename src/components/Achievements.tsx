@@ -1,106 +1,86 @@
 import { useEffect, useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
-import { FiAward, FiStar } from 'react-icons/fi';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import SectionHeading from './SectionHeading';
+import { achievements } from '../data/portfolioData';
 
-const achievements = [
-    {
-        title: 'Top 20 Finalist',
-        event: 'Techno 2024',
-        date: 'Oct 2024',
-        icon: FiAward,
-    },
-    {
-        title: 'Certificate of Achievement',
-        event: 'SSD Conference 2025',
-        date: 'Jan 2025',
-        icon: FiStar,
-    },
-];
-
-const containerVariants = {
-    hidden: {},
-    visible: { transition: { staggerChildren: 0.15, delayChildren: 0.1 } }
-};
-const itemVariants = {
-    hidden: { opacity: 0, x: -20 },
-    visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: 'easeOut' as any } }
-};
+gsap.registerPlugin(ScrollTrigger);
 
 export default function Achievements() {
-    const ref = useRef(null);
-    const isInView = useInView(ref, { once: true, margin: '-100px' });
+  const sectionRef = useRef<HTMLElement>(null);
 
-    useEffect(() => {
-        if (!isInView) return;
-        const line = document.querySelector('.timeline-line');
-        if (line) line.classList.add('in-view');
-        const dots = document.querySelectorAll('.timeline-dot');
-        dots.forEach((dot, index) => {
-            setTimeout(() => {
-                dot.classList.add('in-view');
-            }, 300 + index * 400);
-        });
-    }, [isInView]);
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !sectionRef.current) return;
 
-    return (
-        <section id="achievements" className="section-padding relative">
-            <div className="container-base max-w-4xl mx-auto" ref={ref}>
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={isInView ? { opacity: 1, y: 0 } : {}}
-                    transition={{ duration: 0.6 }}
-                    className="mb-20 text-center"
-                >
-                    <p className="text-xs font-mono uppercase tracking-[0.25em] text-primary/70 mb-3">Recognition</p>
-                    <h2 className="section-title">Awards &amp; <span className="gradient-text-primary">Recognition</span></h2>
-                    <p className="section-subtitle">Milestones achieved along the journey.</p>
-                </motion.div>
+    const ctx = gsap.context(() => {
+      gsap.from('.ach-row', {
+        y: 22,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.14,
+        ease: 'power3.out',
+        clearProps: 'opacity,transform',
+        scrollTrigger: {
+          trigger: '.ach-list',
+          start: 'top 84%',
+          once: true,
+        },
+      });
+    }, sectionRef);
 
-                <div className="relative pl-8 md:pl-0">
-                    {/* SVG Drawn Timeline */}
-                    <div className="absolute left-8 md:left-1/2 md:-translate-x-1/2 top-0 bottom-0 w-[2px]">
-                        <svg className="w-full h-full" preserveAspectRatio="none">
-                            <line x1="1" y1="0" x2="1" y2="100%" className="timeline-line" stroke="url(#timelineGradient)" strokeWidth="2" />
-                            <defs>
-                                <linearGradient id="timelineGradient" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="transparent" />
-                                    <stop offset="20%" stopColor="#38BDF8" />
-                                    <stop offset="80%" stopColor="#818CF8" />
-                                    <stop offset="100%" stopColor="transparent" />
-                                </linearGradient>
-                            </defs>
-                        </svg>
-                    </div>
+    return () => ctx.revert();
+  }, []);
 
-                    <motion.div variants={containerVariants} initial="hidden" animate={isInView ? 'visible' : 'hidden'} className="space-y-16">
-                        {achievements.map((ach, i) => {
-                            const Icon = ach.icon;
-                            const isEven = i % 2 === 0;
+  return (
+    <section
+      id="achievements"
+      ref={sectionRef}
+      aria-label="Achievements"
+      className="w-full bg-[#F5F5F5] py-24 sm:py-28 lg:py-32 text-[#000000]"
+    >
+      <div className="editorial-container">
+        <SectionHeading title="ACHIEVEMENTS" tone="light" />
 
-                            return (
-                                <motion.div key={i} variants={itemVariants} className="relative w-full flex flex-col md:flex-row items-center justify-between">
+        <div className="ach-list mx-auto mt-16 sm:mt-20 max-w-[920px] border-t border-[#BDBDBD]">
+          {achievements.map((item, idx) => (
+            <article
+              key={item.id}
+              className="ach-row group grid grid-cols-1 gap-4 border-b border-[#BDBDBD] py-9 sm:py-11 md:grid-cols-[130px_1fr_auto] md:items-baseline md:gap-8 transition-colors duration-250 hover:bg-[#000000]/[0.02]"
+            >
+              {/* Date & Index */}
+              <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-1">
+                <span className="font-mono-tech text-xs font-medium tracking-[0.2em] text-[#000000]">
+                  {item.date}
+                </span>
+                <span className="font-mono-tech text-[11px] tracking-[0.14em] text-[#686868]">
+                  0{idx + 1}
+                </span>
+              </div>
 
-                                    {/* Sub-block Left */}
-                                    <div className={`w-full md:w-[45%] ${isEven ? 'md:order-1 md:text-right' : 'md:order-3 md:text-left'} pl-6 md:pl-0`}>
-                                        <div className="glass-card shimmer-effect p-6 flex flex-col items-start md:items-stretch group border-border hover:border-primary/30 transition-all duration-300">
-                                            <div className="text-secondary font-mono text-sm tracking-widest uppercase mb-3 flex items-center justify-start md:justify-center">{ach.date}</div>
-                                            <h3 className="text-xl font-display font-bold text-text-main mb-2">{ach.title}</h3>
-                                            <p className="text-muted">{ach.event}</p>
-                                        </div>
-                                    </div>
+              {/* Title, Event & Context */}
+              <div>
+                <h3 className="font-display m-0 text-xl sm:text-2xl font-bold tracking-[-0.01em] text-[#000000]">
+                  {item.title}
+                </h3>
+                <p className="font-display mt-1.5 mb-0 text-sm sm:text-[15px] font-semibold tracking-[0.03em] text-[#1A1A1A]">
+                  {item.event}
+                </p>
+                <p className="font-body mt-2 mb-0 text-[15px] leading-[1.7] text-[#686868]">
+                  {item.organisation}
+                </p>
+              </div>
 
-                                    {/* Timeline Node */}
-                                    <div className="absolute left-[-16px] md:relative md:left-0 md:order-2 w-8 h-8 glass rounded-full z-10 flex items-center justify-center shrink-0 timeline-dot">
-                                        <Icon className="w-3.5 h-3.5 text-text-main group-hover:text-primary transition-colors" />
-                                    </div>
-
-                                    <div className={`hidden md:block w-full md:w-[45%] ${isEven ? 'md:order-3' : 'md:order-1'}`} />
-                                </motion.div>
-                            );
-                        })}
-                    </motion.div>
-                </div>
-            </div>
-        </section>
-    );
+              {/* Location */}
+              <div className="md:text-right">
+                <span className="font-mono-tech text-xs uppercase tracking-[0.18em] text-[#686868]">
+                  {item.location}
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }

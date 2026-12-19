@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" fill="#000000"/>
+  <!-- Geometric AD Monogram -->
+  <path d="M12 46L23.5 18H28.5L40 46H34.5L31.8 39.2H20.2L17.5 46H12ZM22 34.4H30L26 24.1L22 34.4Z" fill="#FFFFFF"/>
+  <path d="M36 18H44.5C51.6 18 56 22.8 56 32C56 41.2 51.6 46 44.5 46H36V41.2H44.2C48.7 41.2 50.8 38.1 50.8 32C50.8 25.9 48.7 22.8 44.2 22.8H36V18Z" fill="#FFFFFF"/>
+</svg>

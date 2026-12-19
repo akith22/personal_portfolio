@@ -1,63 +1,76 @@
-import { FiGithub, FiLinkedin, FiMail } from 'react-icons/fi';
+import { FiChevronsUp, FiGithub, FiLinkedin, FiMail } from 'react-icons/fi';
+import { personalInfo } from '../data/portfolioData';
 
-const navLinks = [
-    { name: 'Home', href: '#home' },
-    { name: 'About', href: '#about' },
-    { name: 'Skills', href: '#skills' },
-    { name: 'Projects', href: '#projects' },
-];
+interface FooterProps {
+  onBackToTop: () => void;
+}
 
-const socials = [
-    { icon: FiGithub, href: 'https://github.com/akith22', label: 'GitHub' },
-    { icon: FiLinkedin, href: 'https://www.linkedin.com/in/akith-de-silva-957166317', label: 'LinkedIn' },
-    { icon: FiMail, href: 'mailto:akithdesilva626@gmail.com', label: 'Email' },
-];
+export default function Footer({ onBackToTop }: FooterProps) {
+  const year = new Date().getFullYear();
 
-export default function Footer() {
-    const year = new Date().getFullYear();
+  const socials = [
+    {
+      label: 'GitHub',
+      href: personalInfo.github,
+      icon: FiGithub,
+      external: true,
+    },
+    {
+      label: 'LinkedIn',
+      href: personalInfo.linkedin,
+      icon: FiLinkedin,
+      external: true,
+    },
+    {
+      label: 'Email',
+      href: `mailto:${personalInfo.email}`,
+      icon: FiMail,
+      external: false,
+    },
+  ];
 
-    return (
-        <footer className="relative bg-bg glass-strong">
-            <div className="h-px w-full bg-gradient-to-r from-transparent via-primary/30 to-transparent mb-0" />
-            
-            <div className="container-base relative z-10 py-12 flex flex-col md:flex-row items-center justify-between gap-8 border-b border-border/30 pb-12 mb-8">
-                {/* Logo & Tagline */}
-               
-                {/* Quick Nav */}
-                <div className="flex flex-wrap items-center justify-center gap-6">
-                    {navLinks.map(link => (
-                        <a key={link.name} href={link.href} className="text-sm font-medium text-muted hover:text-primary transition-colors hover:tracking-wide">
-                            {link.name}
-                        </a>
-                    ))}
-                </div>
+  return (
+    <footer className="surface-dark w-full bg-[#0B0B0B] py-14 sm:py-16 text-[#FFFFFF]">
+      <div className="editorial-container flex flex-col items-center text-center">
+        {/* Animated Back to Top Interaction */}
+        <button
+          type="button"
+          onClick={onBackToTop}
+          className="group inline-flex flex-col items-center gap-2 text-[#FFFFFF] transition-opacity duration-250 hover:opacity-80 cursor-pointer"
+        >
+          <FiChevronsUp className="h-5 w-5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5" />
+          <span className="font-display text-[11px] font-bold uppercase tracking-[0.28em] pl-[0.28em]">
+            Back to Top
+          </span>
+        </button>
 
-                {/* Socials */}
-                <div className="flex items-center gap-4">
-                    {socials.map((social) => {
-                        const Icon = social.icon;
-                        return (
-                            <a
-                                key={social.label}
-                                href={social.href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={social.label}
-                                className="w-10 h-10 rounded-full border border-border bg-surface flex items-center justify-center text-text-main hover:text-bg hover:bg-primary hover:border-primary hover:shadow-[0_0_15px_rgba(56,189,248,0.4)] transition-all duration-300"
-                            >
-                                <Icon className="w-4 h-4" />
-                            </a>
-                        );
-                    })}
-                </div>
-            </div>
+        {/* Monochromatic White Social Icons */}
+        <div className="mt-8 flex items-center justify-center gap-6">
+          {socials.map((item) => {
+            const Icon = item.icon;
+            return (
+              <a
+                key={item.label}
+                href={item.href}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
+                aria-label={item.label}
+                className="flex h-10 w-10 items-center justify-center border border-white/20 text-[#FFFFFF] transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000]"
+              >
+                <Icon className="h-[18px] w-[18px]" />
+              </a>
+            );
+          })}
+        </div>
 
-            {/* Bottom Bar */}
-            <div className="container-base text-left pb-8">
-                <p className="text-xs text-muted/60 font-medium">
-                    {year} Akith De Silva
-                </p>
-            </div>
-        </footer>
-    );
-}  
+        {/* Minimal Copyright */}
+        <p className="font-body mt-8 mb-0 text-xs tracking-[0.08em] text-[#B5B5B5]">
+          <strong className="font-display font-semibold text-[#FFFFFF]">
+            &copy;{year} {personalInfo.displayName}
+          </strong>{' '}
+          All Rights Reserved.
+        </p>
+      </div>
+    </footer>
+  );
+}

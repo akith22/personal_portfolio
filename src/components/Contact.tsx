@@ -1,143 +1,375 @@
-import { useState, useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
-import { FiMail, FiPhone, FiLinkedin, FiSend, FiCheckCircle } from 'react-icons/fi';
+import { useState, useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import SectionHeading from './SectionHeading';
+import GeometricDivider from './GeometricDivider';
+import { personalInfo } from '../data/portfolioData';
 
-const contactInfo = [
-    { icon: FiMail, label: 'Email', value: 'akithdesilva626@gmail.com', href: 'mailto:akithdesilva626@gmail.com' },
-    { icon: FiLinkedin, label: 'LinkedIn', value: 'Akith De Silva', href: 'https://www.linkedin.com/in/akith-de-silva-957166317' },
-    { icon: FiPhone, label: 'Phone', value: '+94 71 879 6358', href: 'tel:+94718796358' },
-];
+gsap.registerPlugin(ScrollTrigger);
+
+interface FormValues {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}
+
+interface FormErrors {
+  name?: string;
+  email?: string;
+  subject?: string;
+  message?: string;
+}
+
+const initialValues: FormValues = {
+  name: '',
+  email: '',
+  subject: '',
+  message: '',
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Contact() {
-    const ref = useRef(null);
-    const isInView = useInView(ref, { once: true, margin: '-100px' });
+  const sectionRef = useRef<HTMLElement>(null);
+  const [values, setValues] = useState<FormValues>(initialValues);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
 
-    const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
-    const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle');
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !sectionRef.current) return;
 
-    const handleInput = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
-    };
+    const ctx = gsap.context(() => {
+      gsap.from('.contact-reveal', {
+        y: 22,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'opacity,transform',
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 80%',
+          once: true,
+        },
+      });
+    }, sectionRef);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setStatus('loading');
+    return () => ctx.revert();
+  }, []);
 
-        try {
-            // Replace YOUR_FORM_ID or use fallback
-            const res = await fetch("https://formspree.io/f/xvgzyryg", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(formData)
-            });
-            if (res.ok) {
-                setStatus('success');
-                setFormData({ name: '', email: '', subject: '', message: '' });
-                setTimeout(() => setStatus('idle'), 3000);
-            } else {
-                window.location.href = `mailto:akithdesilva626@gmail.com?subject=${encodeURIComponent(formData.subject)}&body=${encodeURIComponent(formData.message)}`;
-                setStatus('idle');
-            }
-        } catch (error) {
-            window.location.href = `mailto:akithdesilva626@gmail.com?subject=${encodeURIComponent(formData.subject)}&body=${encodeURIComponent(formData.message)}`;
-            setStatus('idle');
-        }
-    };
+  const validate = (data: FormValues): FormErrors => {
+    const nextErrors: FormErrors = {};
+    if (!data.name.trim()) {
+      nextErrors.name = 'Please enter your name.';
+    } else if (data.name.trim().length < 2) {
+      nextErrors.name = 'Name must be at least 2 characters.';
+    }
 
-    const containerVariants = {
-        hidden: {},
-        visible: { transition: { staggerChildren: 0.1 } }
-    };
+    if (!data.email.trim()) {
+      nextErrors.email = 'Please enter your email address.';
+    } else if (!EMAIL_PATTERN.test(data.email.trim())) {
+      nextErrors.email = 'Please enter a valid email address.';
+    }
 
-    const itemVariants = {
-        hidden: { opacity: 0, y: 20 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
-    };
+    if (!data.subject.trim()) {
+      nextErrors.subject = 'Please enter a subject.';
+    }
 
-    return (
-        <section id="contact" className="section-padding relative min-h-[80vh] flex items-center" ref={ref}>
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent to-bg pointer-events-none" />
+    if (!data.message.trim()) {
+      nextErrors.message = 'Please enter a message.';
+    } else if (data.message.trim().length < 10) {
+      nextErrors.message = 'Message must be at least 10 characters.';
+    }
 
-            <div className="container-base relative z-10 w-full">
-                <motion.div
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate={isInView ? 'visible' : 'hidden'}
-                    className="grid lg:grid-cols-2 gap-16 lg:gap-8 items-start"
-                >
-                    {/* Left: Contact Info */}
-                    <div className="flex flex-col h-full">
-                        <motion.p variants={itemVariants} className="text-xs font-mono uppercase tracking-[0.25em] text-primary/70 mb-3">
-                            Get In Touch
-                        </motion.p>
-                        <motion.h2 variants={itemVariants} className="section-title mb-4">
-                            Start a <span className="gradient-text-primary">Conversation</span>
-                        </motion.h2>
-                        <motion.p variants={itemVariants} className="text-muted text-lg mb-12">
-                            Looking to collaborate on a backend project, API architecture, or hiring for a driven full-stack intern? I'm always open to discussing new opportunities.
-                        </motion.p>
+    return nextErrors;
+  };
 
-                        <div className="flex flex-col gap-4 mt-auto">
-                            {contactInfo.map((info, idx) => {
-                                const Icon = info.icon;
-                                return (
-                                    <motion.a
-                                        key={idx}
-                                        variants={itemVariants}
-                                        href={info.href}
-                                        target={info.href.startsWith('http') ? '_blank' : undefined}
-                                        rel="noopener noreferrer"
-                                        className="contact-row group flex items-center gap-5 px-6 py-5 glass-card"
-                                    >
-                                        <div className="w-12 h-12 shrink-0 rounded-xl bg-bg border border-border flex items-center justify-center transition-colors group-hover:border-primary/50 group-hover:bg-primary/5">
-                                            <Icon className="w-5 h-5 text-muted group-hover:text-primary transition-colors" />
-                                        </div>
-                                        <div className="flex flex-col gap-1 min-w-0 flex-1">
-                                            <span className="text-xs font-semibold uppercase tracking-widest text-muted/60">{info.label}</span>
-                                            <span className="text-base font-medium text-text-main truncate group-hover:text-primary transition-colors">{info.value}</span>
-                                        </div>
-                                    </motion.a>
-                                );
-                            })}
-                        </div>
-                    </div>
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+    setValues((prev) => ({ ...prev, [name]: value }));
+    if (errors[name as keyof FormErrors]) {
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
+    if (status === 'success' || status === 'error') {
+      setStatus('idle');
+    }
+  };
 
-                    {/* Right: Contact Form */}
-                    <motion.div variants={itemVariants} className="glass-card p-8 lg:p-10 w-full relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[80px] pointer-events-none rounded-full" />
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const validationErrors = validate(values);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
 
-                        <form onSubmit={handleSubmit} className="flex flex-col gap-6 relative z-10">
-                            <motion.div variants={itemVariants}>
-                                <label className="block text-sm font-semibold tracking-wide text-muted mb-2 font-mono">Name</label>
-                                <input required type="text" name="name" value={formData.name} onChange={handleInput} placeholder="Jane Doe" className="form-input" />
-                            </motion.div>
-                            <motion.div variants={itemVariants}>
-                                <label className="block text-sm font-semibold tracking-wide text-muted mb-2 font-mono">Email</label>
-                                <input required type="email" name="email" value={formData.email} onChange={handleInput} placeholder="jane@example.com" className="form-input" />
-                            </motion.div>
-                            <motion.div variants={itemVariants}>
-                                <label className="block text-sm font-semibold tracking-wide text-muted mb-2 font-mono">Subject</label>
-                                <input required type="text" name="subject" value={formData.subject} onChange={handleInput} placeholder="Internship Opportunity" className="form-input" />
-                            </motion.div>
-                            <motion.div variants={itemVariants}>
-                                <label className="block text-sm font-semibold tracking-wide text-muted mb-2 font-mono">Message</label>
-                                <textarea required name="message" value={formData.message} onChange={handleInput} placeholder="Hi Akith..." rows={5} className="form-input resize-none" />
-                            </motion.div>
+    setErrors({});
+    setStatus('submitting');
 
-                            <motion.button
-                                variants={itemVariants}
-                                type="submit"
-                                disabled={status !== 'idle'}
-                                className={`btn-glass py-4 w-full mt-2 flex items-center justify-center transition-all ${status === 'success' ? '!bg-tertiary/20' : ''}`}
-                            >
-                                {status === 'loading' && <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
-                                {status === 'success' && <><FiCheckCircle className="w-5 h-5" /> Message Sent!</>}
-                                {status === 'idle' && <><FiSend className="w-5 h-5" /> Send Message &rarr;</>}
-                            </motion.button>
-                        </form>
-                    </motion.div>
-                </motion.div>
+    try {
+      const response = await fetch(personalInfo.formspreeEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: values.name.trim(),
+          email: values.email.trim(),
+          subject: values.subject.trim(),
+          message: values.message.trim(),
+        }),
+      });
+
+      if (response.ok) {
+        setStatus('success');
+        setValues(initialValues);
+      } else {
+        setStatus('error');
+      }
+    } catch {
+      setStatus('error');
+    }
+  };
+
+  const mailtoFallbackHref = `mailto:${personalInfo.email}?subject=${encodeURIComponent(
+    values.subject || 'Portfolio Inquiry'
+  )}&body=${encodeURIComponent(
+    values.message
+      ? `${values.message}\n\n— ${values.name} (${values.email})`
+      : 'Hello Akith,'
+  )}`;
+
+  return (
+    <section
+      id="contact"
+      ref={sectionRef}
+      aria-label="Contact"
+      className="w-full bg-[#D7D7D7] py-24 sm:py-28 lg:py-32 text-[#000000]"
+    >
+      <div className="editorial-container">
+        <SectionHeading title="CONTACT" tone="light" />
+
+        <p className="contact-reveal font-body mx-auto mt-10 max-w-[600px] text-center text-[15px] sm:text-[16px] leading-[1.8] text-[#1A1A1A]">
+          For software engineering roles, project collaborations, or technical inquiries,
+          send a message below or reach out directly by email.
+        </p>
+
+        {/* Subtle Direct Contact Metadata */}
+        <div className="contact-reveal mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-[13px] font-mono-tech text-[#1A1A1A]">
+          <a
+            href={`mailto:${personalInfo.email}`}
+            className="underline decoration-[#686868] underline-offset-4 transition-colors hover:decoration-[#000000]"
+          >
+            {personalInfo.email}
+          </a>
+          <span aria-hidden="true" className="text-[#686868]">
+            /
+          </span>
+          <a
+            href={`tel:${personalInfo.phone.replace(/\s+/g, '')}`}
+            className="transition-opacity hover:opacity-70"
+          >
+            {personalInfo.phone}
+          </a>
+          <span aria-hidden="true" className="text-[#686868]">
+            /
+          </span>
+          <span className="text-[#686868]">{personalInfo.location}</span>
+        </div>
+
+        <GeometricDivider tone="light" className="contact-reveal my-12 sm:my-14" />
+
+        {/* Centered Minimalist L-Border Form */}
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="mx-auto max-w-[560px] space-y-8"
+        >
+          {/* Name */}
+          <div className="contact-reveal">
+            <label
+              htmlFor="contact-name"
+              className="font-display mb-1.5 block text-[11px] font-bold uppercase tracking-[0.2em] text-[#1A1A1A]"
+            >
+              Name *
+            </label>
+            <input
+              id="contact-name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              value={values.name}
+              onChange={handleChange}
+              placeholder="Enter your name"
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'contact-name-error' : undefined}
+              className="editorial-input"
+            />
+            {errors.name && (
+              <p
+                id="contact-name-error"
+                role="alert"
+                className="font-mono-tech mt-2 mb-0 text-xs text-[#000000]"
+              >
+                — {errors.name}
+              </p>
+            )}
+          </div>
+
+          {/* Email */}
+          <div className="contact-reveal">
+            <label
+              htmlFor="contact-email"
+              className="font-display mb-1.5 block text-[11px] font-bold uppercase tracking-[0.2em] text-[#1A1A1A]"
+            >
+              Email *
+            </label>
+            <input
+              id="contact-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={values.email}
+              onChange={handleChange}
+              placeholder="Enter your email"
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'contact-email-error' : undefined}
+              className="editorial-input"
+            />
+            {errors.email && (
+              <p
+                id="contact-email-error"
+                role="alert"
+                className="font-mono-tech mt-2 mb-0 text-xs text-[#000000]"
+              >
+                — {errors.email}
+              </p>
+            )}
+          </div>
+
+          {/* Subject */}
+          <div className="contact-reveal">
+            <label
+              htmlFor="contact-subject"
+              className="font-display mb-1.5 block text-[11px] font-bold uppercase tracking-[0.2em] text-[#1A1A1A]"
+            >
+              Subject *
+            </label>
+            <input
+              id="contact-subject"
+              name="subject"
+              type="text"
+              value={values.subject}
+              onChange={handleChange}
+              placeholder="Enter subject"
+              aria-invalid={Boolean(errors.subject)}
+              aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
+              className="editorial-input"
+            />
+            {errors.subject && (
+              <p
+                id="contact-subject-error"
+                role="alert"
+                className="font-mono-tech mt-2 mb-0 text-xs text-[#000000]"
+              >
+                — {errors.subject}
+              </p>
+            )}
+          </div>
+
+          {/* Message */}
+          <div className="contact-reveal">
+            <label
+              htmlFor="contact-message"
+              className="font-display mb-1.5 block text-[11px] font-bold uppercase tracking-[0.2em] text-[#1A1A1A]"
+            >
+              Message *
+            </label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows={5}
+              value={values.message}
+              onChange={handleChange}
+              placeholder="Write your message"
+              aria-invalid={Boolean(errors.message)}
+              aria-describedby={errors.message ? 'contact-message-error' : undefined}
+              className="editorial-input resize-y min-h-[130px]"
+            />
+            {errors.message && (
+              <p
+                id="contact-message-error"
+                role="alert"
+                className="font-mono-tech mt-2 mb-0 text-xs text-[#000000]"
+              >
+                — {errors.message}
+              </p>
+            )}
+          </div>
+
+          {/* Status Feedback Banners (Strict Monochrome) */}
+          {status === 'success' && (
+            <div
+              role="status"
+              className="border-l-4 border-[#000000] bg-[#E5E5E5] px-5 py-4 text-sm text-[#000000]"
+            >
+              <p className="font-display m-0 text-xs font-bold uppercase tracking-[0.18em]">
+                Message Delivered
+              </p>
+              <p className="font-body mt-1 mb-0 text-[14px] text-[#1A1A1A]">
+                Thank you for reaching out. I will respond as soon as possible.
+              </p>
             </div>
-        </section>
-    );
+          )}
+
+          {status === 'error' && (
+            <div
+              role="alert"
+              className="border-l-4 border-[#000000] bg-[#E5E5E5] px-5 py-4 text-sm text-[#000000]"
+            >
+              <p className="font-display m-0 text-xs font-bold uppercase tracking-[0.18em]">
+                Unable to Send Automatically
+              </p>
+              <p className="font-body mt-1 mb-0 text-[14px] text-[#1A1A1A]">
+                The form service could not be reached right now. You can{' '}
+                <a
+                  href={mailtoFallbackHref}
+                  className="font-semibold underline underline-offset-4"
+                >
+                  open your email client directly
+                </a>{' '}
+                to send this message to {personalInfo.email}.
+              </p>
+            </div>
+          )}
+
+          {/* Minimalist | SUBMIT | Button */}
+          <div className="contact-reveal pt-4 text-center">
+            <button
+              type="submit"
+              disabled={status === 'submitting'}
+              className="flanked-action flanked-action-light disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {status === 'submitting' ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
+                  />
+                  <span>Sending</span>
+                </>
+              ) : (
+                <span>Submit</span>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  );
 }
